@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Whiteboard to Prototype - Live Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #ffffff;
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #particles-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    .container {
+      background: white;
+      border: 1px solid rgba(79, 172, 254, 0.15);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 10px 30px rgba(79, 172, 254, 0.1);
+      max-width: 600px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 900;
+      margin-bottom: 15px;
+      color: #030203;
+      text-align: center;
+      letter-spacing: -1px;
+    }
+
+    .highlight {
+      background: linear-gradient(135deg, #4facfe 0%, #5eb3d6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .api-key-section {
+      background: rgba(79, 172, 254, 0.05);
+      border: 1px solid rgba(79, 172, 254, 0.2);
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 25px;
+    }
+
+    .api-key-section h3 {
+      font-size: 16px;
+      color: #030203;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .api-key-section p {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 15px;
+      line-height: 1.5;
+    }
+
+    .api-key-input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid rgba(79, 172, 254, 0.2);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: 'Courier New', monospace;
+      transition: all 0.3s;
+    }
+
+    .api-key-input:focus {
+      outline: none;
+      border-color: #4facfe;
+      box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+    }
+
+    .api-key-section a {
+      color: #4facfe;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .upload-area {
+      border: 3px dashed rgba(79, 172, 254, 0.3);
+      border-radius: 20px;
+      padding: 50px 30px;
+      text-align: center;
+      background: rgba(79, 172, 254, 0.02);
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.23, 1, 0.320, 1);
+      margin-bottom: 25px;
+    }
+
+    .upload-area:hover {
+      border-color: #4facfe;
+      background: rgba(79, 172, 254, 0.05);
+      transform: translateY(-2px);
+    }
+
+    .upload-area.dragging {
+      border-color: #4facfe;
+      background: rgba(79, 172, 254, 0.08);
+      transform: scale(1.02);
+    }
+
+    .upload-area.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .upload-text {
+      color: #4facfe;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .upload-hint {
+      color: #999;
+      font-size: 14px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    #preview {
+      margin: 25px 0;
+      text-align: center;
+    }
+
+    #preview img {
+      max-width: 100%;
+      border-radius: 20px;
+      border: 1px solid rgba(79, 172, 254, 0.15);
+      box-shadow: 0 4px 12px rgba(79, 172, 254, 0.1);
+    }
+
+    .prompt-input {
+      width: 100%;
+      padding: 18px;
+      border: 1px solid rgba(79, 172, 254, 0.2);
+      border-radius: 15px;
+      font-size: 15px;
+      margin-bottom: 25px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 100px;
+      transition: all 0.3s;
+    }
+
+    .prompt-input:focus {
+      outline: none;
+      border-color: #4facfe;
+      box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+    }
+
+    .button {
+      width: 100%;
+      padding: 20px;
+      background: #030203;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: block;
+      position: relative;
+      overflow: hidden;
+      margin-top: 25px;
+    }
+
+    .button::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(79, 172, 254, 0.3);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+    }
+
+    .button:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(79, 172, 254, 0.3);
+    }
+
+    .button:active {
+      transform: translateY(-1px);
+    }
+
+    .button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status {
+      margin-top: 25px;
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+      display: none;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .status.success {
+      background: rgba(79, 172, 254, 0.1);
+      color: #030203;
+      border: 1px solid rgba(79, 172, 254, 0.3);
+    }
+
+    .status.error {
+      background: rgba(255, 79, 79, 0.1);
+      color: #c33;
+      border: 1px solid rgba(255, 79, 79, 0.3);
+    }
+
+    .status.processing {
+      background: rgba(79, 172, 254, 0.1);
+      color: #030203;
+      border: 1px solid rgba(79, 172, 254, 0.3);
+    }
+
+    .demo-result {
+      margin-top: 30px;
+    }
+
+    .demo-result h3 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #030203;
+      font-size: 20px;
+    }
+
+    .demo-iframe-container {
+      position: relative;
+      width: 100%;
+      padding-bottom: 75%;
+      background: #f5f5f5;
+      border-radius: 15px;
+      overflow: hidden;
+      border: 1px solid rgba(79, 172, 254, 0.2);
+    }
+
+    .demo-iframe-container iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .open-new-tab {
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    .open-new-tab a {
+      color: #4facfe;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 30px 20px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .upload-area {
+        padding: 40px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particles-canvas"></canvas>
+  <div class="container">
+    <h1>Whiteboard <span class="highlight">to Prototype</span></h1>
+    <p class="subtitle">Transform your whiteboard sketches into working prototypes</p>
+
+    <div class="api-key-section">
+      <h3>Enter Your Anthropic API Key</h3>
+      <p>Your API key is stored locally and never sent anywhere except to Anthropic's servers. Get your key from <a href="https://console.anthropic.com/" target="_blank">console.anthropic.com</a></p>
+      <input type="password" class="api-key-input" id="apiKeyInput" placeholder="sk-ant-...">
+    </div>
+
+    <div class="upload-area" id="uploadArea">
+      <div class="upload-text">Upload Whiteboard Photo</div>
+      <div class="upload-hint">or drag and drop here</div>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*" capture="environment">
+
+    <div id="preview"></div>
+
+    <textarea
+      class="prompt-input"
+      id="promptInput"
+      placeholder="Optional: Add specific instructions (e.g., 'Make it dark mode', 'Add animations')"></textarea>
+
+    <button class="button" id="buildButton">Build Prototype</button>
+
+    <div class="status" id="status"></div>
+    <div id="demoResult"></div>
+  </div>
+
+  <script>
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const fileInput = document.getElementById('fileInput');
+    const uploadArea = document.getElementById('uploadArea');
+    const preview = document.getElementById('preview');
+    const buildButton = document.getElementById('buildButton');
+    const status = document.getElementById('status');
+    const promptInput = document.getElementById('promptInput');
+    const demoResult = document.getElementById('demoResult');
+    let selectedFile = null;
+
+    // Load saved API key
+    const savedKey = sessionStorage.getItem('anthropic_api_key');
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+    }
+
+    // Save API key
+    apiKeyInput.addEventListener('change', () => {
+      sessionStorage.setItem('anthropic_api_key', apiKeyInput.value);
+    });
+
+    // File input change
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        handleFile(file);
+      }
+    });
+
+    // Click to upload
+    uploadArea.addEventListener('click', () => {
+      if (!uploadArea.classList.contains('disabled')) {
+        fileInput.click();
+      }
+    });
+
+    // Drag and drop
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (!uploadArea.classList.contains('disabled')) {
+        uploadArea.classList.add('dragging');
+      }
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragging');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragging');
+      if (!uploadArea.classList.contains('disabled')) {
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+          handleFile(file);
+        }
+      }
+    });
+
+    function handleFile(file) {
+      // Compress image
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+
+          const maxWidth = 1024;
+          const maxHeight = 1024;
+
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+          } else {
+            if (height > maxHeight) {
+              width = Math.round((width * maxHeight) / height);
+              height = maxHeight;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          ctx.drawImage(img, 0, 0, width, height);
+
+          canvas.toBlob((blob) => {
+            selectedFile = {
+              blob: blob,
+              dataUrl: canvas.toDataURL('image/jpeg', 0.8)
+            };
+
+            preview.innerHTML = '<img src="' + selectedFile.dataUrl + '" alt="Preview">';
+            preview.innerHTML += '<div style="margin-top: 10px; color: #666; font-size: 14px;">Compressed: ' + Math.round(blob.size / 1024) + ' KB</div>';
+
+            uploadArea.style.display = 'none';
+          }, 'image/jpeg', 0.8);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Build prototype
+    buildButton.addEventListener('click', async () => {
+      const apiKey = apiKeyInput.value.trim();
+
+      if (!apiKey) {
+        status.className = 'status error';
+        status.style.display = 'block';
+        status.textContent = 'Please enter your Anthropic API key';
+        return;
+      }
+
+      if (!selectedFile) {
+        status.className = 'status error';
+        status.style.display = 'block';
+        status.textContent = 'Please upload an image first';
+        return;
+      }
+
+      buildButton.disabled = true;
+      status.className = 'status processing';
+      status.style.display = 'block';
+      status.textContent = 'Processing your whiteboard with Claude...';
+      demoResult.innerHTML = '';
+
+      try {
+        // Convert blob to base64
+        const base64Data = selectedFile.dataUrl.split(',')[1];
+
+        const userPrompt = promptInput.value.trim();
+
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01'
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-5-20250929',
+            max_tokens: 4096,
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  {
+                    type: 'image',
+                    source: {
+                      type: 'base64',
+                      media_type: 'image/jpeg',
+                      data: base64Data
+                    }
+                  },
+                  {
+                    type: 'text',
+                    text: `Analyze this whiteboard sketch and create a simple, working HTML prototype based on what you see.
+
+Create a SINGLE HTML file with inline CSS and JavaScript. Make it functional and visually appealing based on the sketch.
+
+IMPORTANT - Use this EXACT design system (NO purple, ONLY blue):
+- Font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif
+- Background: white #ffffff (NOT gradient backgrounds)
+- Primary blue: #4facfe (main accent color)
+- Secondary blue: #7dd3fc and #5eb3d6 (for gradients)
+- Text colors: #030203 (dark), #666 (gray text)
+- Cards/sections: white background with border: 1px solid rgba(79, 172, 254, 0.15)
+- Border radius: 20px for cards
+- Shadows: 0 10px 30px rgba(79, 172, 254, 0.2) or similar with BLUE tint
+- Hover effects: translateY(-5px) with increased blue shadow
+- Buttons: Black #030203 background with blue hover effect rgba(79, 172, 254, 0.3)
+
+Use blue accents, borders, and highlights throughout. NO purple colors.
+
+${userPrompt ? `Additional instructions: ${userPrompt}` : ''}
+
+Provide ONLY the complete HTML code, nothing else. Start with <!DOCTYPE html> and end with </html>.`
+                  }
+                ]
+              }
+            ]
+          })
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error?.message || 'API request failed');
+        }
+
+        const data = await response.json();
+
+        // Extract HTML from response
+        let htmlContent = '';
+        if (data.content && data.content.length > 0) {
+          const textBlock = data.content.find(block => block.type === 'text');
+          if (textBlock) {
+            htmlContent = textBlock.text;
+            htmlContent = htmlContent.replace(/```html\n?/g, '').replace(/```\n?/g, '').trim();
+          }
+        }
+
+        if (!htmlContent || !htmlContent.includes('<!DOCTYPE html>')) {
+          throw new Error('No valid HTML generated');
+        }
+
+        // Calculate cost
+        const inputCost = (data.usage.input_tokens / 1000000) * 3.00;
+        const outputCost = (data.usage.output_tokens / 1000000) * 15.00;
+        const totalCost = inputCost + outputCost;
+
+        status.className = 'status success';
+        status.innerHTML = '<strong>Prototype built successfully</strong><br><br>' +
+          'Tokens: ' + data.usage.input_tokens + ' input, ' + data.usage.output_tokens + ' output<br>' +
+          'Cost: $' + totalCost.toFixed(4);
+
+        // Create blob URL for iframe
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const blobUrl = URL.createObjectURL(blob);
+
+        // Show demo
+        demoResult.innerHTML = `
+          <div class="demo-result">
+            <h3>Your Live Demo</h3>
+            <div class="demo-iframe-container">
+              <iframe src="${blobUrl}"></iframe>
+            </div>
+            <div class="open-new-tab">
+              <a href="${blobUrl}" target="_blank">Open in new tab →</a>
+            </div>
+          </div>
+        `;
+
+      } catch (error) {
+        status.className = 'status error';
+        status.innerHTML = '<strong>Error:</strong> ' + error.message;
+      } finally {
+        buildButton.disabled = false;
+      }
+    });
+
+    // Particle animation
+    const canvas = document.getElementById('particles-canvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const particles = [];
+    const particleCount = 60;
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = (Math.random() - 0.5) * 0.5;
+        this.size = Math.random() * 2 + 1;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+      }
+
+      draw() {
+        ctx.fillStyle = 'rgba(79, 172, 254, 0.4)';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function init() {
+      for (let i = 0; i < particleCount; i++) {
+        particles.push(new Particle());
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < 120) {
+            ctx.strokeStyle = `rgba(79, 172, 254, ${0.15 - distance / 1200})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    init();
+    animate();
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  </script>
+</body>
+</html>
